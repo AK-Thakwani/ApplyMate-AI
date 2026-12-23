@@ -1,0 +1,23 @@
+name: Security checks
+on:
+  push:
+    branches: [security-hardening]
+permissions:
+  contents: read
+jobs:
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Resolve dependencies
+        run: npm install 'multer@^2.1.1' 'pdf-parse@^2.4.5' --package-lock-only --ignore-scripts --prefix server
+      - name: Publish dependency lock
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-dependency-lock
+          path: server/package-lock.json
+      - name: Audit dependencies
+        run: npm audit --omit=dev --audit-level=moderate --prefix server
