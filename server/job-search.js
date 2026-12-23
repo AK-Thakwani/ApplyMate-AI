@@ -189,7 +189,7 @@ export async function findRemoteJobs(profile, targetRole = "", locationPreferenc
   if (!cachedJobs || Date.now() >= cacheExpiresAt) {
     const response = await fetch(FEED_URL, {
       headers: { "Accept": "application/json", "User-Agent": "ApplyMateAI/0.3" },
-      signal: AbortSignal.timeout(15000)
+      redirect: "error", signal: AbortSignal.timeout(15000)
     });
     if (!response.ok) throw new Error(`Remote OK returned HTTP ${response.status}`);
     const data = await response.json();
@@ -222,7 +222,7 @@ export async function findGoogleJobs(profile = {}, targetRole = "", locationPref
   url.searchParams.set("hl", "en");
   url.searchParams.set("api_key", apiKey);
 
-  const response = await fetch(url, { headers: { "Accept": "application/json" }, signal: AbortSignal.timeout(20000) });
+  const response = await fetch(url, { headers: { "Accept": "application/json" }, redirect: "error", signal: AbortSignal.timeout(20000) });
   if (response.status === 429) throw new GoogleJobsUnavailable("Google Jobs reached its search limit.");
   if (!response.ok) throw new Error(`SerpApi returned HTTP ${response.status}`);
   const data = await response.json();

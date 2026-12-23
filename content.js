@@ -7,9 +7,21 @@
   };
   const excludedTypes = new Set(["hidden","submit","button","image","reset","file","password"]);
   const clean = s => (s || "").replace(/\s+/g, " ").trim();
+  const sensitiveAutocomplete = /(?:^|\s)(?:username|current-password|new-password|one-time-code|cc-[a-z-]+|transaction-[a-z-]+)(?:\s|$)/i;
+  const sensitiveFields = /\b(?:password|passcode|secret|otp|verification code|credit card|debit card|card number|cvv|cvc|bank account|routing number|iban|ssn|social security|cnic)\b/i;
   let scannedElements = [], snapshot = [], scanId, scannedUrl, submitted = false;
+  let scannedForms = new Map();
   function isScannable(el) {
-    return visible(el) && !el.readOnly && !el.matches?.(":disabled") && !el.closest("[inert], [aria-hidden=true]") && !excludedTypes.has((el.type || "").toLowerCase());
+    const hint = [labelFor(el), el.name, el.id].join(" ").replace(/([a-z])([A-Z])/g, "$1 $2").replace(/[_-]/g, " ");
+    return visible(el) && !el.readOnly && !el.matches?.(":disabled") &&
+      !el.closest("[inert], [aria-hidden=true]") && !excludedTypes.has((el.type || "").toLowerCase()) &&
+      !sensitiveAutocomplete.test(el.getAttribute("autocomplete") || "") && !sensitiveFields.test(hint);
+  }
+  function formTarget(form, submitter) {
+    const action = submitter?.getAttribute("formaction") ?? form.getAttribute("action") ?? location.href;
+    const method = submitter?.getAttribute("formmethod") ?? form.getAttribute("method") ?? "get";
+    const target = new URL(action || location.href, document.baseURI);
+    return { url: target, method: method.toLowerCase() };
   }
   function labelFor(el) {
     const referenced = (el.getAttribute("aria-labelledby") || "").split(/\s+/)
@@ -27,7 +39,22 @@
     scanId = Array.from(crypto.getRandomValues(new Uint32Array(4))).join("-");
     scannedUrl = location.href;
     submitted = false;
-    scannedElements = Array.from(document.querySelectorAll("input,textarea,select,[contenteditable='true']")).filter(isScannable);
+    scannedElements = Array.from(document.querySelectorAll("input,textarea,select,[contenteditable='true']")).filter(isScannable).slice(0, 150);
+    scannedForms = new Map();
+    for (const {form} of scannedElements) {
+      if (!form || scannedForms.has(form)) continue;
+      const submitters = Array.from(form.querySelectorAll("button:not([type]),button[type='submit'],input[type='submit']"));
+      const destinations = new Map();
+      for (const button of submitters) {
+        try {
+          const target = formTarget(form, button);
+          destinations.set(button, target.method + " " + target.url.href);
+        } catch {
+          continue;
+        }
+      }
+      scannedForms.set(form, destinations);
+    }
     snapshot = scannedElements.map(el => ({ identity: fieldIdentity(el), form: el.form }));
     return scannedElements.map((el, index) => ({
       index, tag: el.tagName.toLowerCase(), type: (el.type || el.tagName).toLowerCase(),
@@ -188,6 +215,16 @@
       };
     }
     const button = candidates[0];
+    try {
+      const {url, method} = formTarget(button.form, button);
+      const scannedDestination = scannedForms.get(button.form)?.get(button);
+      if (url.protocol !== "https:" || url.origin !== location.origin || url.username || url.password ||
+          method !== "post" || scannedDestination !== method + " " + url.href) {
+        return {ok: false, reason: "Review and submit directly on the page. ApplyMate requires an unchanged same-site HTTPS POST form."};
+      }
+    } catch {
+      return {ok: false, reason: "The submission destination could not be verified. Submit directly on the page."};
+    }
     const label = clean(button.innerText || button.value || button.getAttribute("aria-label") || "").slice(0, 100);
     if (!/^(?:submit(?: (?:my |your )?application)?|apply(?: now)?|send application)$/i.test(label)) {
       return { ok: false, reason: "The form button does not clearly indicate final submission; submit manually" };
@@ -211,6 +248,7 @@
     };
   }
   chrome.runtime.onMessage.addListener((message, _sender, send) => {
+    if (_sender.id !== chrome.runtime.id) return;
     if (message?.type === "APPLYMATE_GET_FIELDS") {
       const detected = fields();
       send({ url: location.href, title: document.title, scanId, fields: detected });
