@@ -4,7 +4,7 @@ import dotenv from "dotenv";
 import multer from "multer";
 import pdfParse from "pdf-parse/lib/pdf-parse.js";
 import mammoth from "mammoth";
-import { findGoogleJobs, findRemoteJobs, rankRemoteJobs } from "./job-search.js";
+import { findJobs, findRemoteJobs, rankRemoteJobs } from "./job-search.js";
 import { createResumePdf } from "./resume-pdf.js";
 
 dotenv.config();
@@ -39,7 +39,7 @@ app.post("/api/jobs",async(req,res)=>{
   if(!profile||typeof profile!=="object"||Array.isArray(profile))return res.status(400).json({error:"profile must be an object"});
   if(typeof targetRole!=="string")return res.status(400).json({error:"targetRole must be a string"});
   if(typeof locationPreference!=="string")return res.status(400).json({error:"locationPreference must be a string"});
-  const result=await findGoogleJobs(profile,targetRole.slice(0,120),locationPreference.slice(0,120));
+  const result=await findJobs(profile,targetRole.slice(0,120),locationPreference.slice(0,120));
   res.json(result);
  }catch(e){res.status(503).json({error:e.message||"Could not retrieve automated job results."});}
 });

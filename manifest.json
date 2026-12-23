@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "ApplyMate AI",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Parse your CV, understand job forms, and fill approved answers.",
   "permissions": ["activeTab", "storage", "scripting", "sidePanel", "tabs"],
   "optional_permissions": ["identity"],

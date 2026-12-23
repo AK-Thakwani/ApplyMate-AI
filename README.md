@@ -28,11 +28,21 @@ This MVP lets a user upload a text-based PDF or DOCX CV, extract structured prof
 cd server
 npm install
 ```
-Copy `server/.env.example` to `server/.env`. Configure `AI_API_KEY` and `SERPAPI_API_KEY` in `server/.env`. Keep both API keys in the backend only. Get a SerpApi key and see its current account limits in the [Google Jobs API docs](https://serpapi.com/google-jobs-api).
+Create `server/.env` locally. Set `AI_API_KEY` for AI features and `SERPAPI_API_KEY` for Google Jobs. Keep both API keys on the backend. Git ignores `.env` and its variants. Get a SerpApi key and see its current account limits in the [Google Jobs API docs](https://serpapi.com/google-jobs-api).
 ```bash
 npm start
 ```
 Check `http://localhost:8787/health`.
+
+## Job search fallback
+
+If SerpApi reaches its search limit or its API key is missing, **Search Google Jobs** switches to Remote OK. The results panel shows which source was used. Remote OK provides remote roles. For local listings, open a job portal and select **Import current page**.
+
+## Run the job search tests
+
+```bash
+node --test server/tests/job-search.test.mjs
+```
 
 ## Parse your CV
 1. Open Profile from the side panel.

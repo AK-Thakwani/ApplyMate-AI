@@ -333,8 +333,12 @@ async function searchJobs(path, message) {
     const data = await backend(path, body);
     const jobs = data.jobs || [];
     const checked = Number.isInteger(data.listedCount) ? ` from ${data.listedCount} listings` : "";
-    renderJobs(jobs, "No listings matched your profile and location.");
-    status("jobsStatus", `${jobs.length} matches${checked} · ${data.source || "Job search"}`, jobs.length ? "success" : "");
+    const emptyMessage = data.fallbackReason
+      ? "No eligible remote listings matched. Open a local job portal and use Import current page."
+      : "No listings matched your profile and location.";
+    renderJobs(jobs, emptyMessage);
+    const notice = data.fallbackReason ? `${data.fallbackReason} Showing remote listings. ` : "";
+    status("jobsStatus", `${notice}${jobs.length} matches${checked} · ${data.source || "Job search"}`, jobs.length ? "success" : "");
   } catch (error) {
     status("jobsStatus", error.message, "error");
   } finally {

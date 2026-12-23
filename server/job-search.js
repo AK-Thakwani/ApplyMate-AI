@@ -13,6 +13,8 @@ const STOP_WORDS = new Set([
   "years","responsibilities","company","companies","product","products","job","opportunity","candidate",
   "required","requirements","ability","strong","excellent","professional"
 ]);
+class GoogleJobsUnavailable extends Error {}
+
 let cachedJobs = null;
 let cacheExpiresAt = 0;
 
@@ -206,7 +208,7 @@ export async function findRemoteJobs(profile, targetRole = "", locationPreferenc
 
 export async function findGoogleJobs(profile = {}, targetRole = "", locationPreference = "") {
   const apiKey = process.env.SERPAPI_API_KEY;
-  if (!apiKey) throw new Error("SERPAPI_API_KEY is not configured in server/.env");
+  if (!apiKey) throw new GoogleJobsUnavailable("Google Jobs API key is not configured.");
 
   const preferredLocation = asText(locationPreference).trim() || asText(profile.location).trim() || DEFAULT_LOCATION;
   const role = asText(targetRole).trim();
@@ -221,6 +223,7 @@ export async function findGoogleJobs(profile = {}, targetRole = "", locationPref
   url.searchParams.set("api_key", apiKey);
 
   const response = await fetch(url, { headers: { "Accept": "application/json" }, signal: AbortSignal.timeout(20000) });
+  if (response.status === 429) throw new GoogleJobsUnavailable("Google Jobs reached its search limit.");
   if (!response.ok) throw new Error(`SerpApi returned HTTP ${response.status}`);
   const data = await response.json();
   if (data.error) throw new Error("SerpApi could not return jobs. Check the API key and account status.");
@@ -258,4 +261,18 @@ export async function findGoogleJobs(profile = {}, targetRole = "", locationPref
     locationPreference: preferredLocation,
     listedCount: jobs.length
   };
+}
+
+export async function findJobs(profile, targetRole, locationPreference) {
+  try {
+    return await findGoogleJobs(profile, targetRole, locationPreference);
+  } catch (error) {
+    if (!(error instanceof GoogleJobsUnavailable)) throw error;
+    try {
+      const remote = await findRemoteJobs(profile, targetRole, locationPreference);
+      return { ...remote, fallbackReason: error.message };
+    } catch {
+      throw new Error(`${error.message} Remote OK is also unavailable. Try importing jobs from an open listing page.`);
+    }
+  }
 }
