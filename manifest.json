@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "ApplyMate AI",
+  "version": "0.5.0",
+  "description": "Parse your CV, understand job forms, and fill approved answers.",
+  "permissions": ["activeTab", "storage", "scripting", "sidePanel", "tabs"],
+  "optional_permissions": ["identity"],
+  "host_permissions": ["http://localhost/*", "http://127.0.0.1/*", "https://*/*"],
+  "background": { "service_worker": "background.js" },
+  "action": { "default_title": "Open ApplyMate AI" },
+  "side_panel": { "default_path": "sidepanel.html" },
+  "options_page": "options.html",
+  "content_scripts": [{
+    "matches": ["https://*/*", "http://*/*"],
+    "js": ["content.js"],
+    "run_at": "document_idle"
+  }]
+}

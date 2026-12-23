@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ApplyMate Profile</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="profile-page">
+<header><div class="brand"><span class="brand-mark" aria-hidden="true">A</span><h1>ApplyMate <span>AI</span></h1></div><p>Your CV and application profile</p></header>
+<main>
+  <section class="card">
+    <h2>Upload your CV</h2>
+    <p class="muted small">Your PDF or DOCX is sent to the configured backend and AI provider for parsing. Review extracted details before saving them to your profile.</p>
+    <label>Choose CV file<input id="cvFile" type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"></label>
+    <button id="parseCvBtn" class="primary full">Parse CV</button>
+    <p id="cvStatus" class="status" role="status"></p>
+    <div id="cvPreview" class="hidden">
+      <h2>Extracted details &mdash; review before saving</h2>
+      <div id="extractedFields"></div>
+      <button id="saveExtractedBtn" class="primary full">Save approved CV details</button>
+    </div>
+  </section>
+  <section class="card">
+    <h2>Personal information</h2>
+    <p class="muted small">You can edit extracted details at any time.</p>
+    <div id="profileForm" class="profile-grid">
+      <label>Full name<input id="fullName"></label>
+      <label>Email<input id="email" type="email"></label>
+      <label>Phone<input id="phone"></label>
+      <label>Location<input id="location"></label>
+      <label>LinkedIn URL<input id="linkedin"></label>
+      <label>GitHub URL<input id="github"></label>
+      <label>Portfolio URL<input id="portfolio"></label>
+      <label class="wide">Education<textarea id="education" rows="3"></textarea></label>
+      <label class="wide">Skills<textarea id="skills" rows="3"></textarea></label>
+      <label class="wide">Projects<textarea id="projects" rows="5"></textarea></label>
+      <label class="wide">Experience<textarea id="experience" rows="4"></textarea></label>
+      <label class="wide">Achievements<textarea id="achievements" rows="3"></textarea></label>
+    </div>
+    <button id="saveBtn" class="primary full">Save profile</button>
+    <p id="saveStatus" class="status" role="status"></p>
+  </section>
+  <section class="card">
+    <h2>Backend settings</h2>
+    <label>Backend URL<input id="backendUrl" value="http://localhost:8787"></label>
+    <button id="saveBackendBtn" class="secondary full">Save backend URL</button>
+    <p id="backendStatus" class="status" role="status"></p>
+  </section>
+  <section class="card">
+    <h2>Backup</h2>
+    <button id="exportBtn" class="secondary full">Export profile JSON</button>
+    <label>Import profile JSON<input id="importFile" type="file" accept="application/json"></label>
+  </section>
+</main>
+<script src="options.js"></script>
+</body>
+</html>

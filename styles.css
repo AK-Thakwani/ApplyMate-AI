@@ -1,0 +1,73 @@
+:root {
+  color-scheme: light;
+  --ink: #142b29;
+  --muted: #506964;
+  --line: #d5e3de;
+  --surface: #fff;
+  --wash: #f0f6f3;
+  --accent: #086451;
+  --soft: #e5f4ee;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--wash); color: var(--ink); font: 14px/1.5 "Segoe UI", system-ui, sans-serif; }
+[hidden], .hidden, .status:empty, .fields-list:empty { display: none !important; }
+header { background: #122f2a; color: white; padding: 18px; }
+.topbar, .brand, .section-heading, .answer-top, .fill-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.brand { justify-content: flex-start; }
+.brand-mark { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: #a9ebcd; color: #143930; font-weight: 800; }
+h1 { margin: 0; letter-spacing: -.035em; font-size: 20px; }
+h1 span { color: #a9ebcd; }
+h2 { margin: 0; font-size: 16px; line-height: 1.25; letter-spacing: -.015em; }
+h3 { margin: 12px 0 4px; font-size: 13px; }
+p { margin: 6px 0 0; }
+header p { color: #c7ded6; }
+.views { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; padding: 8px 12px; background: var(--surface); border-bottom: 1px solid var(--line); }
+.views button { background: transparent; color: var(--muted); }
+.views button[aria-pressed="true"] { background: var(--soft); color: var(--accent); }
+main { max-width: 760px; margin: auto; padding: 14px; }
+.view, .profile-page main { display: grid; gap: 12px; }
+.card { padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 2px 6px #142b2908; min-width: 0; }
+.scan-card { background: #ddf2e8; border-color: #bdded0; }
+.scan-card p { overflow-wrap: anywhere; color: #385951; }
+button { border: 1px solid transparent; border-radius: 8px; padding: 8px 11px; font: inherit; font-size: 13px; font-weight: 650; cursor: pointer; min-height: 36px; }
+button:hover:not(:disabled) { filter: brightness(.94); }
+button:disabled { opacity: .5; cursor: not-allowed; }
+.primary { background: var(--accent); color: #fff; }
+.secondary { background: var(--soft); color: #144e42; }
+.topbar .secondary { color: #e6f5ee; background: #23463e; border-color: #4a6b61; }
+.full { width: 100%; margin-top: 10px; }
+.muted, small { color: var(--muted); }
+.small, small, .status { font-size: 12px; overflow-wrap: anywhere; }
+.status { margin-top: 10px; color: var(--muted); }
+.status.error { color: #982e37; }
+.status.success { color: var(--accent); }
+label { display: grid; gap: 5px; margin: 10px 0; font-size: 13px; font-weight: 650; }
+textarea, input:not([type="checkbox"]), select { width: 100%; min-width: 0; border: 1px solid #a9c4b9; border-radius: 8px; padding: 9px; font: inherit; font-weight: 400; background: #fff; color: var(--ink); }
+textarea { resize: vertical; }
+:focus-visible { outline: 2px solid #157a64; outline-offset: 2px; }
+.pill, .tag, .job-meta span { background: var(--soft); color: #1f5749; border-radius: 20px; padding: 3px 8px; font-size: 11px; font-weight: 650; white-space: nowrap; }
+.tag.ai { background: #eee8fa; color: #5c3e89; }
+.tag.manual { background: #eff2f1; color: #4f625c; }
+.fields-list, .answers-list, .jobs-list { display: grid; gap: 8px; margin-top: 10px; }
+.fields-list { max-height: 180px; overflow: auto; }
+.field, .answer, .job-result { border: 1px solid var(--line); border-radius: 10px; padding: 10px; overflow-wrap: anywhere; }
+.field strong, .job-result strong { display: block; }
+.answer-top label { margin: 0; }
+.answer :is(textarea, select) { margin-top: 7px; }
+.answer-actions label { display: flex; align-items: center; gap: 6px; margin: 4px 0 0; }
+input[type="checkbox"] { accent-color: var(--accent); }
+.fill-bar { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px; }
+.button-grid, .profile-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+.profile-grid .wide { grid-column: 1 / -1; }
+.job-meta { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; }
+.job-meta span { white-space: normal; }
+.job-score { color: var(--accent); font-weight: 700; }
+a, summary { color: var(--accent); font-weight: 650; }
+summary { cursor: pointer; margin-top: 6px; }
+.analysis { margin-top: 12px; background: var(--wash); border-radius: 8px; padding: 12px; }
+ul { padding-left: 20px; margin: 4px 0; }
+@media (max-width: 390px) {
+  main { padding: 10px; }
+  .card { padding: 12px; }
+  .profile-grid { grid-template-columns: 1fr; }
+}
