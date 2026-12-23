@@ -13,7 +13,7 @@ This MVP lets a user upload a text-based PDF or DOCX CV, extract structured prof
 - Job description/profile comparison.
 - Automated Google Jobs discovery via SerpApi, Remote OK search, and click-to-import matching for visible listings on the active portal tab.
 - Tailored, ATS-friendly PDF generation for a selected job, grounded in the saved CV/profile and the listing description.
-- Optional final submission after a separate confirmation, when one unambiguous submit button is present in the scanned form.
+- Optional final submission after a separate confirmation for an unchanged same-site HTTPS form using POST.
 - No automatic portal login, resume upload, CAPTCHA handling, legal declarations, or email notifications.
 
 ## Install extension
@@ -21,12 +21,12 @@ This MVP lets a user upload a text-based PDF or DOCX CV, extract structured prof
 2. Open `chrome://extensions`.
 3. Enable Developer mode and click Load unpacked. If ApplyMate is already loaded from this folder, click Reload and refresh any open application pages.
 4. Select this project folder (the one containing `manifest.json`).
-5. Open the side panel and click Profile.
+5. Open the side panel from the ApplyMate toolbar icon. Click the icon again when switching to a different job site to give ApplyMate access to the current tab.
 
-## Start backend (Node.js 18+)
+## Start backend (Node.js 22.3+)
 ```bash
 cd server
-npm install
+npm ci
 ```
 Create `server/.env` locally. Set `AI_API_KEY` for AI features and `SERPAPI_API_KEY` for Google Jobs. Keep both API keys on the backend. Git ignores `.env` and its variants. Get a SerpApi key and see its current account limits in the [Google Jobs API docs](https://serpapi.com/google-jobs-api).
 ```bash
@@ -34,14 +34,16 @@ npm start
 ```
 Check `http://localhost:8787/health`.
 
+Keep the backend on localhost for personal use. To bind to a network interface, set `APPLYMATE_EXTENSION_ID` and a private `APPLYMATE_API_TOKEN` of at least 32 bytes. Serve it through HTTPS and enter the token in the extension’s backend settings. If a reverse proxy forwards to a loopback backend, set the token and extension ID there as well. Profile exports contain the profile and CV text. Treat backup files as personal documents.
+
 ## Job search fallback
 
 If SerpApi reaches its search limit or its API key is missing, **Search Google Jobs** switches to Remote OK. The results panel shows which source was used. Remote OK provides remote roles. For local listings, open a job portal and select **Import current page**.
 
-## Run the job search tests
+## Run backend tests
 
 ```bash
-node --test server/tests/job-search.test.mjs
+node --test server/tests/*.test.mjs
 ```
 
 ## Parse your CV

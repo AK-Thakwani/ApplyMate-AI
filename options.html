@@ -44,6 +44,7 @@
   <section class="card">
     <h2>Backend settings</h2>
     <label>Backend URL<input id="backendUrl" value="http://localhost:8787"></label>
+    <label>Backend access token<input id="backendToken" type="password" autocomplete="new-password"></label>
     <button id="saveBackendBtn" class="secondary full">Save backend URL</button>
     <p id="backendStatus" class="status" role="status"></p>
   </section>
@@ -53,6 +54,6 @@
     <label>Import profile JSON<input id="importFile" type="file" accept="application/json"></label>
   </section>
 </main>
-<script src="options.js"></script>
+<script type="module" src="options.js"></script>
 </body>
 </html>

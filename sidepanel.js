@@ -1,3 +1,4 @@
+import { callBackend } from "./backend-client.mjs";
 import { contactsFromSources, makeGmailRaw, publicPageUrl, validEmail } from "./application-email.mjs";
 const $ = id => document.getElementById(id);
 let scanContext, scannedFields = [], answers = [];
@@ -16,11 +17,15 @@ function showView(id) {
 }
 async function activeTab() {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  if (!tab?.id || !/^https?:\/\//.test(tab.url || "")) throw Error("Open a job application or listings page in this window.");
+  if (!tab?.id || !/^https?:\/\//.test(tab.url || "")) throw Error("Open a job page and click the ApplyMate toolbar icon to grant access to that tab.");
   return tab;
 }
 async function pageMsg(message, tab) {
   tab ||= await activeTab();
+  if (["APPLYMATE_GET_FIELDS", "APPLYMATE_GET_CONTACT_SOURCE", "APPLYMATE_GET_JOB_LISTINGS"].includes(message.type)) {
+    await chrome.storage.local.setAccessLevel({accessLevel: "TRUSTED_CONTEXTS"});
+    await chrome.scripting.executeScript({target: {tabId: tab.id}, files: ["content.js"]});
+  }
   return chrome.tabs.sendMessage(tab.id, message);
 }
 async function scannedPageMsg(type, context, items) {
@@ -44,21 +49,8 @@ function esc(value) {
 function title(field) {
   return field.label || field.name || field.id || `Field ${field.index + 1}`;
 }
-async function backendRequest(path, body) {
-  const { settings = {} } = await chrome.storage.local.get("settings");
-  const base = (settings.backendUrl || "http://localhost:8787").replace(/\/$/, "");
-  const response = await fetch(base + path, {
-    method: "POST", headers: {"Content-Type": "application/json"},
-    body: JSON.stringify(body), signal: AbortSignal.timeout(45000)
-  });
-  if (!response.ok) {
-    const data = await response.json().catch(() => ({}));
-    throw Error(data.error || `Backend returned HTTP ${response.status}`);
-  }
-  return response;
-}
 async function backend(path, body) {
-  return (await backendRequest(path, body)).json();
+  return (await callBackend(path, body)).json();
 }
 function syncControls() {
   const count = answers.filter(answer => answer.approved && answer.value.trim()).length;
@@ -103,7 +95,7 @@ async function scan() {
     try {
       data = await pageMsg({type: "APPLYMATE_GET_FIELDS"}, tab);
     } catch {
-      throw Error("ApplyMate cannot reach this page. Refresh it and scan again.");
+      throw Error("Click the ApplyMate toolbar icon on the job page to grant access, then scan again.");
     }
     scannedFields = data.fields;
     scanContext = {tabId: tab.id, url: data.url, scanId: data.scanId};
@@ -158,7 +150,7 @@ async function suggest() {
       const matched = matchOption(field, localMatch(field, candidate) || "");
       const answer = {index: field.index, question, field, value: matched, source: matched ? "profile" : "manual", approved: false};
       if (!matched && (draftTypes.has(field.type) || field.tag === "textarea")) {
-        pending.push({index: field.index, question});
+        if (pending.length < 60) pending.push({index: field.index, question: question.slice(0, 500)});
         drafts.push(answer);
       }
       return answer;
@@ -293,7 +285,7 @@ async function downloadTailoredResume(job, button) {
     const description = job.description || $("jobDescription").value.trim();
     if (!description) throw Error("Add the listing description under Job match first.");
     status("jobsStatus", `Preparing a tailored CV for ${job.title}…`);
-    const response = await backendRequest("/api/tailor-cv", {profile: candidate, job: {...job, description}});
+    const response = await callBackend("/api/tailor-cv", {profile: candidate, job: {...job, description}});
     const blob = await response.blob();
     if (blob.type !== "application/pdf") throw Error("The backend returned an unexpected file type.");
     const anchor = document.createElement("a");
@@ -499,6 +491,11 @@ async function findEmailContacts(fromTab) {
     $("emailContacts").replaceChildren();
     status("emailContactStatus", "Looking for public email addresses…");
     const sourceUrl = $("emailSourceUrl").value.trim();
+    if (!fromTab && sourceUrl) {
+      const origin = publicPageUrl(sourceUrl).origin;
+      const granted = await chrome.permissions.request({origins: [origin + "/*"]});
+      if (!granted) throw Error("Allow access to the public careers site or use Scan open job page.");
+    }
     const sourceText = $("emailJobDescription").value;
     const listingUrl = selectedEmailJob?.description?.slice(0, 16000) === sourceText ? selectedEmailJob.url : "";
     const sources = [{url: listingUrl, label: "Job description", text: sourceText}];
@@ -548,7 +545,7 @@ async function saveGmailDraft() {
     if (!chrome.runtime.getManifest().oauth2?.client_id) {
       throw Error("Direct Gmail draft creation needs a Gmail connection. Use Open Gmail compose now, or follow the Gmail setup in the README.");
     }
-    if (!await chrome.permissions.request({permissions: ["identity"]})) throw Error("Allow the Gmail connection or use Open Gmail compose.");
+    if (!await chrome.permissions.request({permissions: ["identity"], origins: ["https://gmail.googleapis.com/*"]})) throw Error("Allow the Gmail connection or use Open Gmail compose.");
     status("gmailStatus", "Connecting to Gmail…");
     const {token} = await chrome.identity.getAuthToken({interactive: true});
     if (!token) throw Error("Gmail connection was canceled.");
@@ -558,7 +555,7 @@ async function saveGmailDraft() {
     let response;
     try {
       response = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/drafts", {
-        method: "POST", signal: AbortSignal.timeout(30000),
+        method: "POST", signal: AbortSignal.timeout(30000), redirect: "error", credentials: "omit",
         headers: {Authorization: `Bearer ${token}`, "Content-Type": "application/json"},
         body: JSON.stringify({message: {raw}})
       });
