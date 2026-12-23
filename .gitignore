@@ -1,0 +1,25 @@
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+.npmrc
+*.pem
+*.key
+*.pfx
+*.p12
+
+# Dependencies and local outputs
+node_modules/
+coverage/
+dist/
+*.log
+
+# Personal documents and backup exports
+*.pdf
+*.docx
+*.zip
+applymate-profile-backup*.json
+
+# Operating system files
+.DS_Store
+Thumbs.db
